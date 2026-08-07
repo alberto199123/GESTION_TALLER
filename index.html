@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MrGLASS Pro — Vidrios & Perfilería Línea 25</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Calculadora integrada: ingresa una medida y obtén vidrios + perfilería + presupuesto al instante.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MrGLASS Pro">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root {
+      --bg-body: #f0f2f5;
+      --bg-card: rgba(255,255,255,0.82);
+      --bg-solid: #ffffff;
+      --bg-input: #f6f8fa;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --primary: #0ea5e9;
+      --primary-dark: #0284c7;
+      --accent: #10b981;
+      --accent-warm: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(15,23,42,0.08);
+      --border-strong: rgba(15,23,42,0.14);
+      --shadow: 0 8px 32px rgba(2,8,20,0.12);
+      --shadow-lg: 0 20px 60px rgba(2,8,20,0.18);
+      --glass: blur(20px) saturate(1.6);
+      --radius: 20px;
+      --radius-sm: 14px;
+      --transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+    }
+    [data-theme="dark"] {
+      --bg-body: #020617;
+      --bg-card: rgba(15,23,42,0.72);
+      --bg-solid: #0f172a;
+      --bg-input: #1e293b;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-dark: #0ea5e9;
+      --accent: #34d399;
+      --accent-warm: #fbbf24;
+      --danger: #f87171;
+      --border: rgba(148,163,184,0.10);
+      --border-strong: rgba(148,163,184,0.18);
+      --shadow: 0 8px 32px rgba(0,0,0,0.45);
+      --shadow-lg: 0 20px 60px rgba(0,0,0,0.55);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-body);
+      color: var(--text-main);
+      min-height: 100vh;
+      transition: background 0.4s ease, color 0.4s ease;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideInRight { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(40px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(14,165,233,0.25); } 50% { box-shadow: 0 0 0 12px rgba(14,165,233,0); } }
+    .anim-fade-up { animation: fadeUp 0.5s ease backwards; }
+    .anim-delay-1 { animation-delay: 0.08s; }
+    .anim-delay-2 { animation-delay: 0.16s; }
+    .anim-delay-3 { animation-delay: 0.24s; }
+    .anim-delay-4 { animation-delay: 0.32s; }
+
+    .app-header {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--bg-card);
+      backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: grid; place-items: center; font-size: 1.3rem;
+      box-shadow: 0 4px 12px rgba(14,165,233,0.35); flex-shrink: 0;
+    }
+    .brand-text h1 {
+      font-size: 1.15rem; font-weight: 900; letter-spacing: -0.3px; line-height: 1.1;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand-text span { font-size: 0.6rem; color: var(--text-muted); letter-spacing: 2px; text-transform: uppercase; font-weight: 700; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: 12px;
+      border: 1px solid var(--border-strong); background: var(--bg-input);
+      color: var(--text-muted); cursor: pointer;
+      display: grid; place-items: center; font-size: 1.1rem;
+      transition: var(--transition); flex-shrink: 0;
+    }
+    .icon-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(14,165,233,0.35); }
+
+    .container { max-width: 760px; margin: 0 auto; padding: 18px 14px 40px; }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 22px; margin-bottom: 16px; box-shadow: var(--shadow);
+      transition: var(--transition);
+    }
+    .card:hover { box-shadow: var(--shadow-lg); border-color: var(--border-strong); }
+    .card-title {
+      font-size: 0.95rem; font-weight: 800; margin-bottom: 6px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .card-title .badge {
+      font-size: 0.65rem; padding: 3px 8px; border-radius: 20px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .card-desc { color: var(--text-muted); font-size: 0.88rem; line-height: 1.5; margin-bottom: 18px; }
+
+    .input-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .input-grid .full { grid-column: 1 / -1; }
+    .field label {
+      display: block; font-size: 0.72rem; font-weight: 800;
+      color: var(--text-muted); margin-bottom: 6px;
+      text-transform: uppercase; letter-spacing: 0.8px;
+    }
+    .field input, .field select {
+      width: 100%; padding: 14px 14px; border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong); background: var(--bg-input);
+      color: var(--text-main); font-size: 1rem; font-weight: 600;
+      transition: var(--transition); appearance: none; -webkit-appearance: none;
+    }
+    .field input:focus, .field select:focus {
+      outline: none; border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(14,165,233,0.12); transform: translateY(-1px);
+    }
+    .field select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2364748b' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center;
+      padding-right: 38px; cursor: pointer;
+    }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .btn {
+      appearance: none; border: none; border-radius: 999px;
+      padding: 14px 22px; font: inherit; font-weight: 800; font-size: 0.88rem;
+      cursor: pointer; transition: var(--transition);
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      position: relative; overflow: hidden;
+    }
+    .btn::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      background-size: 200% 100%; opacity: 0; transition: opacity 0.3s;
+    }
+    .btn:hover::after { opacity: 1; animation: shimmer 1.5s infinite; }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; box-shadow: 0 6px 20px rgba(14,165,233,0.35);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(14,165,233,0.45); }
+    .btn-secondary {
+      background: var(--bg-input); color: var(--text-main); border: 1.5px solid var(--border-strong);
+    }
+    .btn-secondary:hover { background: var(--bg-solid); border-color: var(--primary); color: var(--primary); transform: translateY(-2px); }
+    .btn-danger {
+      background: rgba(239,68,68,0.08); color: var(--danger); border: 1.5px solid rgba(239,68,68,0.15);
+    }
+    .btn-danger:hover { background: rgba(239,68,68,0.15); transform: translateY(-2px); }
+    .btn-accent {
+      background: linear-gradient(135deg, var(--accent), #059669);
+      color: #fff; box-shadow: 0 6px 20px rgba(16,185,129,0.35);
+    }
+    .btn-accent:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(16,185,129,0.45); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    .stat-box {
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 16px; transition: var(--transition);
+    }
+    .stat-box:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .stat-box span { display: block; font-size: 0.65rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+    .stat-box strong { font-size: 1.3rem; line-height: 1; background: linear-gradient(135deg, var(--text-main), var(--primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+    .preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .preview-card {
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 16px; transition: var(--transition);
+    }
+    .preview-card:hover { border-color: var(--primary); }
+    .preview-card h4 {
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.8px;
+      color: var(--text-muted); margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+    }
+    .preview-card h4 .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--primary); display: inline-block;
+    }
+    .preview-card.vidrios h4 .dot { background: var(--primary); }
+    .preview-card.perfiles h4 .dot { background: var(--accent-warm); }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      background: var(--bg-solid); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 12px; font-size: 0.82rem;
+      font-weight: 700; color: var(--text-main); transition: var(--transition);
+    }
+    .chip:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .chip small { display: block; font-size: 0.65rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 2px; }
+
+    .list-container { border-radius: var(--radius-sm); background: var(--bg-input); border: 1px solid var(--border); overflow: hidden; margin-bottom: 14px; }
+    .empty-state { padding: 32px 20px; text-align: center; color: var(--text-muted); font-size: 0.92rem; }
+    .empty-state .emoji { font-size: 2.5rem; display: block; margin-bottom: 10px; opacity: 0.6; }
+    .list-item {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;
+      padding: 16px; border-bottom: 1px solid var(--border); transition: var(--transition);
+      animation: slideInRight 0.4s ease backwards;
+    }
+    .list-item:nth-child(1) { animation-delay: 0s; }
+    .list-item:nth-child(2) { animation-delay: 0.06s; }
+    .list-item:nth-child(3) { animation-delay: 0.12s; }
+    .list-item:nth-child(4) { animation-delay: 0.18s; }
+    .list-item:hover { background: rgba(14,165,233,0.04); }
+    .list-item:last-child { border-bottom: none; }
+    .list-item-info strong { display: block; font-size: 0.95rem; margin-bottom: 4px; }
+    .list-item-info small { color: var(--text-muted); font-size: 0.82rem; line-height: 1.4; display: block; }
+    .list-item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-icon {
+      width: 34px; height: 34px; border-radius: 10px; border: none;
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      display: grid; place-items: center; font-size: 1rem; transition: var(--transition);
+    }
+    .btn-icon:hover { background: rgba(239,68,68,0.1); color: var(--danger); transform: scale(1.1); }
+
+    .summary-box { border-radius: var(--radius-sm); background: var(--bg-input); border: 1px solid var(--border); overflow: hidden; }
+    .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); transition: var(--transition); }
+    .summary-row:hover { background: rgba(14,165,233,0.04); }
+    .summary-row:last-child { border-bottom: none; }
+    .summary-row strong { font-size: 0.95rem; }
+    .summary-row small { color: var(--text-muted); font-size: 0.8rem; }
+
+    .money-card {
+      background: linear-gradient(135deg, #0ea5e9, #10b981); color: #fff; border: none;
+      position: relative; overflow: hidden;
+    }
+    .money-card::before {
+      content: ''; position: absolute; top: -50%; right: -50%; width: 200%; height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 60%);
+      animation: pulseGlow 4s ease-in-out infinite;
+    }
+    .money-card > * { position: relative; z-index: 1; }
+    .money-card .card-title { color: rgba(255,255,255,0.9); }
+    .money-card .total-big { font-size: 2.2rem; font-weight: 900; letter-spacing: -1px; margin: 8px 0; }
+    .check-row { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer; margin-top: 10px; }
+    .check-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: #fff; cursor: pointer; }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; min-width: 420px; font-size: 0.88rem; }
+    th { text-align: left; padding: 12px 10px; font-size: 0.65rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 2px solid var(--border-strong); background: var(--bg-input); white-space: nowrap; }
+    td { padding: 12px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr { transition: background 0.2s; }
+    tr:hover { background: rgba(14,165,233,0.04); }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    #toast-container {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      z-index: 1000; display: flex; flex-direction: column; gap: 10px;
+      pointer-events: none; width: min(90%, 400px);
+    }
+    .toast {
+      background: var(--bg-solid); color: var(--text-main); padding: 14px 20px;
+      border-radius: 14px; box-shadow: var(--shadow-lg); border: 1px solid var(--border);
+      font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; gap: 10px;
+      animation: toastIn 0.4s cubic-bezier(0.34,1.56,0.64,1); pointer-events: auto;
+    }
+    .toast.success { border-left: 4px solid var(--accent); }
+    .toast.error { border-left: 4px solid var(--danger); }
+    .toast.info { border-left: 4px solid var(--primary); }
+    .toast.warn { border-left: 4px solid var(--accent-warm); }
+
+    .app-footer { text-align: center; padding: 24px; color: var(--text-muted); font-size: 0.82rem; font-weight: 500; }
+
+    @media (max-width: 640px) {
+      .input-grid, .two-col, .preview-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .btn-row { flex-direction: column; }
+      .btn { width: 100%; }
+      .list-item { flex-direction: column; align-items: stretch; }
+      .list-item-actions { justify-content: flex-end; margin-top: 8px; }
+      .app-header { padding: 12px 14px; }
+      .brand-icon { width: 36px; height: 36px; font-size: 1.1rem; }
+      .brand-text h1 { font-size: 1rem; }
+      .card { padding: 18px 16px; }
+    }
+    @media (max-width: 380px) {
+      .container { padding: 14px 10px 30px; }
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+  </style>
+<base target="_blank">
+</head>
+<body data-theme="light">
+
+<header class="app-header anim-fade-up">
+  <div class="brand">
+    <div class="brand-icon">🪟</div>
+    <div class="brand-text">
+      <h1>MrGLASS Pro</h1>
+      <span>Vidrios & Perfilería L25</span>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" onclick="exportAll()" title="Copiar pedido completo">📋</button>
+    <button class="icon-btn" onclick="toggleTheme()" title="Cambiar tema">🌓</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- FORMULARIO UNIFICADO -->
+  <div class="card anim-fade-up anim-delay-1">
+    <div class="card-title">Nueva ventana <span class="badge">Todo en uno</span></div>
+    <p class="card-desc">Ingresa el ancho, alto y calidad de la ventana. El sistema calcula automáticamente las medidas de vidrios y perfilería.</p>
+
+    <div class="input-grid">
+      <div class="field"><label for="ancho">Ancho total (cm)</label><input id="ancho" type="number" placeholder="Ej: 120" step="0.1" min="0" inputmode="decimal"></div>
+      <div class="field"><label for="alto">Alto total (cm)</label><input id="alto" type="number" placeholder="Ej: 150" step="0.1" min="0" inputmode="decimal"></div>
+      <div class="field"><label for="cantidad">Cantidad</label><input id="cantidad" type="number" value="1" min="1" step="1" inputmode="numeric"></div>
+      <div class="field">
+        <label for="calidad">Calidad / Precio</label>
+        <select id="calidad">
+          <option value="95000">Estándar ($95.000 / m²)</option>
+          <option value="115000">Pro ($115.000 / m²)</option>
+          <option value="135000">Termopanel ($135.000 / m²)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="agregar()">➕ Agregar ventana</button>
+      <button class="btn btn-secondary" onclick="limpiarInputs()">Limpiar campos</button>
+    </div>
+  </div>
+
+  <!-- PREVIEW DE LA ÚLTIMA VENTANA -->
+  <div class="card anim-fade-up anim-delay-2" id="card-preview" style="display:none">
+    <div class="card-title">🔍 Resultados de la última ventana</div>
+    <div class="preview-grid">
+      <div class="preview-card vidrios">
+        <h4><span class="dot"></span> Vidrios Línea 25</h4>
+        <div class="chip-row" id="preview-vidrios"></div>
+      </div>
+      <div class="preview-card perfiles">
+        <h4><span class="dot"></span> Perfilería</h4>
+        <div class="chip-row" id="preview-perfiles"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS GLOBALES -->
+  <div class="stats-grid anim-fade-up anim-delay-2">
+    <div class="stat-box"><span>Ventanas</span><strong id="stat-ventanas">0</strong></div>
+    <div class="stat-box"><span>Piezas vidrio</span><strong id="stat-piezas">0</strong></div>
+    <div class="stat-box"><span>Perfilería total</span><strong id="stat-perfiles">0 cm</strong></div>
+    <div class="stat-box"><span>Accesorios</span><strong id="stat-accesorios">0 un</strong></div>
+  </div>
+
+  <!-- LISTADO -->
+  <div class="card anim-fade-up anim-delay-3" id="card-lista" style="display:none">
+    <div class="card-title">📋 Listado del proyecto</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Calidad</th><th>Medidas</th><th>Cant</th><th>Vidrios</th><th>Subtotal</th><th></th></tr>
+        </thead>
+        <tbody id="lista"></tbody>
+      </table>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-accent" onclick="copiarTodo()">📋 Copiar pedido completo</button>
+      <button class="btn btn-danger" onclick="vaciarTodo()">🗑️ Vaciar proyecto</button>
+    </div>
+  </div>
+
+  <!-- RESUMEN AGRUPADO -->
+  <div class="two-col">
+    <div class="card anim-fade-up anim-delay-4" id="card-resumen-vidrios" style="display:none">
+      <div class="card-title">📦 Vidrios agrupados</div>
+      <div id="resumen-vidrios" class="summary-box"></div>
+    </div>
+    <div class="card anim-fade-up anim-delay-4" id="card-resumen-perfiles" style="display:none">
+      <div class="card-title">🔧 Perfilería acumulada</div>
+      <div id="resumen-perfiles" class="summary-box"></div>
+    </div>
+  </div>
+
+  <!-- TOTAL INVERSIÓN -->
+  <div class="card anim-fade-up anim-delay-4" id="card-total" style="display:none">
+    <div class="card money-card">
+      <div class="card-title" style="color:rgba(255,255,255,0.9)">💰 TOTAL INVERSIÓN</div>
+      <div class="total-big" id="total-final">$ 0</div>
+      <label class="check-row">
+        <input type="checkbox" id="insta" onchange="render()">
+        Incluir instalación (+ $15.000 por ventana)
+      </label>
+    </div>
+  </div>
+
+</div>
+
+<footer class="app-footer">Todas las medidas en centímetros (cm) · MrGLASS Pro · Línea 25</footer>
+<div id="toast-container"></div>
+
+<script>
+
+const STORAGE_KEY = 'mrglass_pro_unificado';
+const THEME_KEY = 'mrglass_pro_theme';
+
+const CONSTANTS = {
+  V_AJUSTE_CENTRO: 0.2,
+  V_DESC_ANCHO: 6.9,
+  V_DESC_ALTO: 13.6,
+  P_DESC_RIEL: 1.6,
+  P_DESC_HOJA: 4.5
+};
+
+let proyecto = [];
+let state = { theme: 'light' };
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    proyecto = raw ? JSON.parse(raw) : [];
+    state.theme = localStorage.getItem(THEME_KEY) || 'light';
+  } catch (e) {
+    proyecto = [];
+    state.theme = 'light';
+  }
+  document.body.setAttribute('data-theme', state.theme);
+  render();
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(proyecto));
+  localStorage.setItem(THEME_KEY, state.theme);
+}
+
+function formatNum(n) {
+  return Number(Number(n).toFixed(1));
+}
+
+function formatMoney(n) {
+  return '$' + Math.round(n).toLocaleString('es-CL');
+}
+
+function toast(message, type, duration) {
+  duration = duration || 3000;
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  const icons = { success: '✅', error: '❌', info: 'ℹ️', warn: '⚠️' };
+  el.className = 'toast ' + (type || 'info');
+  el.innerHTML = '<span>' + (icons[type] || 'ℹ️') + '</span> <span>' + message + '</span>';
+  container.appendChild(el);
+  setTimeout(function() {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px) scale(0.95)';
+    el.style.transition = 'all 0.3s ease';
+    setTimeout(function() { el.remove(); }, 300);
+  }, duration);
+}
+
+function toggleTheme() {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', state.theme);
+  save();
+  toast('Modo ' + (state.theme === 'dark' ? 'oscuro' : 'claro') + ' activado', 'info', 2000);
+}
+
+/* ========== CÁLCULOS ========== */
+function calcularTodo(ancho, alto, cantidad, precioBase, nombreCalidad) {
+  // Vidrios
+  const anchoHoja = formatNum((ancho / 2) + CONSTANTS.V_AJUSTE_CENTRO - CONSTANTS.V_DESC_ANCHO);
+  const altoHoja = formatNum(alto - CONSTANTS.V_DESC_ALTO);
+
+  // Perfilería
+  const riel = formatNum(ancho - CONSTANTS.P_DESC_RIEL);
+  const hojaPerfil = formatNum(alto - CONSTANTS.P_DESC_HOJA);
+  const media = formatNum(ancho / 2);
+
+  // Presupuesto
+  let subtotal = (ancho / 100) * (alto / 100) * precioBase * cantidad;
+  const conInstalacion = document.getElementById('insta').checked;
+  if (conInstalacion) subtotal += cantidad * 15000;
+
+  return {
+    id: Date.now(),
+    ancho: formatNum(ancho),
+    alto: formatNum(alto),
+    cantidad: cantidad,
+    calidad: nombreCalidad,
+    precioBase: precioBase,
+    // Vidrio
+    anchoHoja: anchoHoja,
+    altoHoja: altoHoja,
+    piezasVidrio: cantidad * 2,
+    // Perfiles
+    jamba: alto,
+    rielSup: riel,
+    rielInf: riel,
+    batiente: hojaPerfil,
+    traslapo: hojaPerfil,
+    zocalo: media,
+    cabezal: media,
+    pestillos: 2 * cantidad,
+    carros: 4 * cantidad,
+    // Totales perfilería en cm
+    totalPerfilesCm: formatNum((alto * 2 + riel * 2 + hojaPerfil * 2 + hojaPerfil * 2 + media * 2 + media * 2) * cantidad),
+    // Dinero
+    subtotal: subtotal
+  };
+}
+
+function validar(ancho, alto, cantidad) {
+  if (!Number.isFinite(ancho) || !Number.isFinite(alto) || !Number.isInteger(cantidad)) {
+    toast('Ingresa números válidos.', 'error');
+    return false;
+  }
+  if (ancho <= 0 || alto <= 0 || cantidad < 1) {
+    toast('Ancho, alto y cantidad deben ser mayores a 0.', 'error');
+    return false;
+  }
+  const anchoHoja = (ancho / 2) + CONSTANTS.V_AJUSTE_CENTRO - CONSTANTS.V_DESC_ANCHO;
+  const altoHoja = alto - CONSTANTS.V_DESC_ALTO;
+  if (anchoHoja <= 0 || altoHoja <= 0) {
+    toast('Las medidas son demasiado pequeñas para la fórmula de vidrios.', 'error');
+    return false;
+  }
+  return true;
+}
+
+/* ========== ACCIONES ========== */
+function agregar() {
+  const ancho = parseFloat(document.getElementById('ancho').value);
+  const alto = parseFloat(document.getElementById('alto').value);
+  const cantidad = parseInt(document.getElementById('cantidad').value, 10);
+  const select = document.getElementById('calidad');
+  const precio = parseFloat(select.value);
+  const nombre = select.options[select.selectedIndex].text;
+
+  if (!validar(ancho, alto, cantidad)) return;
+
+  const item = calcularTodo(ancho, alto, cantidad, precio, nombre);
+  proyecto.push(item);
+  save();
+  mostrarPreview(item);
+  render();
+  toast('Ventana agregada: vidrios + perfilería calculados.', 'success');
+
+  setTimeout(function() {
+    document.getElementById('card-total').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 200);
+}
+
+function mostrarPreview(item) {
+  const card = document.getElementById('card-preview');
+  const vGrid = document.getElementById('preview-vidrios');
+  const pGrid = document.getElementById('preview-perfiles');
+
+  vGrid.innerHTML =
+    '<div class="chip"><small>Ancho hoja</small>' + item.anchoHoja + ' cm</div>' +
+    '<div class="chip"><small>Alto hoja</small>' + item.altoHoja + ' cm</div>' +
+    '<div class="chip"><small>Piezas</small>' + item.piezasVidrio + ' vidrios</div>';
+
+  pGrid.innerHTML =
+    '<div class="chip"><small>Jamba</small>' + formatNum(item.jamba) + ' cm</div>' +
+    '<div class="chip"><small>Riel Sup.</small>' + item.rielSup + ' cm</div>' +
+    '<div class="chip"><small>Riel Inf.</small>' + item.rielInf + ' cm</div>' +
+    '<div class="chip"><small>Batiente</small>' + item.batiente + ' cm</div>' +
+    '<div class="chip"><small>Traslapo</small>' + item.traslapo + ' cm</div>' +
+    '<div class="chip"><small>Zócalo</small>' + item.zocalo + ' cm</div>' +
+    '<div class="chip"><small>Cabezal</small>' + item.cabezal + ' cm</div>' +
+    '<div class="chip"><small>Pestillos</small>' + item.pestillos + ' un</div>' +
+    '<div class="chip"><small>Carros</small>' + item.carros + ' un</div>';
+
+  card.style.display = 'block';
+}
+
+function eliminar(id) {
+  if (!confirm('¿Eliminar esta ventana del proyecto?')) return;
+  proyecto = proyecto.filter(function(i) { return i.id !== id; });
+  if (proyecto.length === 0) {
+    document.getElementById('card-preview').style.display = 'none';
+  }
+  save();
+  render();
+  toast('Elemento eliminado.', 'warn', 2000);
+}
+
+function limpiarInputs() {
+  document.getElementById('ancho').value = '';
+  document.getElementById('alto').value = '';
+  document.getElementById('cantidad').value = '1';
+  document.getElementById('calidad').selectedIndex = 0;
+  document.getElementById('ancho').focus();
+}
+
+function vaciarTodo() {
+  if (proyecto.length === 0) {
+    toast('El proyecto ya está vacío.', 'info');
+    return;
+  }
+  if (!confirm('¿Vaciar todo el proyecto? Esta acción no se puede deshacer.')) return;
+  proyecto = [];
+  document.getElementById('card-preview').style.display = 'none';
+  save();
+  render();
+  toast('Proyecto vaciado.', 'warn');
+}
+
+/* ========== RENDER ========== */
+function render() {
+  const hayItems = proyecto.length > 0;
+  document.getElementById('card-lista').style.display = hayItems ? 'block' : 'none';
+  document.getElementById('card-total').style.display = hayItems ? 'block' : 'none';
+  document.getElementById('card-resumen-vidrios').style.display = hayItems ? 'block' : 'none';
+  document.getElementById('card-resumen-perfiles').style.display = hayItems ? 'block' : 'none';
+
+  // Stats
+  const totalVentanas = proyecto.reduce(function(s, i) { return s + i.cantidad; }, 0);
+  const totalPiezasVidrio = proyecto.reduce(function(s, i) { return s + i.piezasVidrio; }, 0);
+  const totalPerfilesCm = proyecto.reduce(function(s, i) { return s + i.totalPerfilesCm; }, 0);
+  const totalAccesorios = proyecto.reduce(function(s, i) { return s + i.pestillos + i.carros; }, 0);
+  const totalPesos = proyecto.reduce(function(s, i) {
+    let sub = (i.ancho / 100) * (i.alto / 100) * i.precioBase * i.cantidad;
+    if (document.getElementById('insta').checked) sub += i.cantidad * 15000;
+    return s + sub;
+  }, 0);
+
+  document.getElementById('stat-ventanas').textContent = String(totalVentanas);
+  document.getElementById('stat-piezas').textContent = String(totalPiezasVidrio);
+  document.getElementById('stat-perfiles').textContent = formatNum(totalPerfilesCm) + ' cm';
+  document.getElementById('stat-accesorios').textContent = totalAccesorios + ' un';
+  document.getElementById('total-final').textContent = formatMoney(totalPesos);
+
+  // Tabla
+  const tbody = document.getElementById('lista');
+  if (!hayItems) {
+    tbody.innerHTML = '';
+  } else {
+    tbody.innerHTML = proyecto.map(function(item) {
+      let sub = (item.ancho / 100) * (item.alto / 100) * item.precioBase * item.cantidad;
+      if (document.getElementById('insta').checked) sub += item.cantidad * 15000;
+      return '<tr>' +
+        '<td><strong>' + item.calidad + '</strong></td>' +
+        '<td>' + item.ancho + '×' + item.alto + ' cm</td>' +
+        '<td>' + item.cantidad + '</td>' +
+        '<td>' + item.piezasVidrio + ' (' + item.anchoHoja + '×' + item.altoHoja + ')</td>' +
+        '<td><strong>' + formatMoney(sub) + '</strong></td>' +
+        '<td><button class="btn-icon" onclick="eliminar(' + item.id + ')" title="Eliminar">🗑️</button></td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  // Resumen vidrios agrupado
+  const agrupadoVidrios = proyecto.reduce(function(acc, item) {
+    const key = item.anchoHoja + ' × ' + item.altoHoja;
+    acc[key] = (acc[key] || 0) + item.piezasVidrio;
+    return acc;
+  }, {});
+
+  const rv = document.getElementById('resumen-vidrios');
+  const entriesV = Object.entries(agrupadoVidrios);
+  if (entriesV.length === 0) {
+    rv.innerHTML = '<div class="empty-state"><span class="emoji">📐</span>Sin datos</div>';
+  } else {
+    rv.innerHTML = entriesV.map(function(e) {
+      return '<div class="summary-row"><div><strong>' + e[1] + ' pieza(s) de ' + e[0] + ' cm</strong><small>Para corte de vidrio</small></div></div>';
+    }).join('');
+  }
+
+  // Resumen perfilería acumulada
+  let tJamba = 0, tRSup = 0, tRInf = 0, tBat = 0, tTras = 0, tZoc = 0, tCab = 0, tPes = 0, tCar = 0;
+  proyecto.forEach(function(item) {
+    tJamba += (item.jamba * 2) * item.cantidad;
+    tRSup += item.rielSup * item.cantidad;
+    tRInf += item.rielInf * item.cantidad;
+    tBat += (item.batiente * 2) * item.cantidad;
+    tTras += (item.traslapo * 2) * item.cantidad;
+    tZoc += (item.zocalo * 2) * item.cantidad;
+    tCab += (item.cabezal * 2) * item.cantidad;
+    tPes += item.pestillos;
+    tCar += item.carros;
+  });
+
+  const rp = document.getElementById('resumen-perfiles');
+  rp.innerHTML =
+    '<div class="summary-row"><div><strong>Jambas:</strong> ' + formatNum(tJamba) + ' cm</div></div>' +
+    '<div class="summary-row"><div><strong>Riel Superior:</strong> ' + formatNum(tRSup) + ' cm</div></div>' +
+    '<div class="summary-row"><div><strong>Riel Inferior:</strong> ' + formatNum(tRInf) + ' cm</div></div>' +
+    '<div class="summary-row"><div><strong>Batientes:</strong> ' + formatNum(tBat) + ' cm</div></div>' +
+    '<div class="summary-row"><div><strong>Traslapos:</strong> ' + formatNum(tTras) + ' cm</div></div>' +
+    '<div class="summary-row"><div><strong>Zócalos:</strong> ' + formatNum(tZoc) + ' cm</div></div>' +
+    '<div class="summary-row"><div><strong>Cabezales:</strong> ' + formatNum(tCab) + ' cm</div></div>' +
+    '<div class="summary-row"><div><strong>Pestillos:</strong> ' + tPes + ' un</div></div>' +
+    '<div class="summary-row"><div><strong>Carros:</strong> ' + tCar + ' un</div></div>';
+}
+
+/* ========== EXPORTAR ========== */
+function copiarTodo() {
+  if (proyecto.length === 0) {
+    toast('No hay datos para copiar.', 'error');
+    return;
+  }
+  const conInstalacion = document.getElementById('insta').checked;
+  let totalPesos = 0;
+  const lineas = ['=======================================', '  MrGLASS Pro - Pedido Completo', '=======================================', ''];
+
+  // Vidrios
+  lineas.push('VIDRIOS LINEA 25');
+  lineas.push('---------------------------------------');
+  const agrupadoVidrios = proyecto.reduce(function(acc, item) {
+    const key = item.anchoHoja + ' x ' + item.altoHoja;
+    acc[key] = (acc[key] || 0) + item.piezasVidrio;
+    return acc;
+  }, {});
+  Object.entries(agrupadoVidrios).forEach(function(e) {
+    lineas.push(e[1] + ' pieza(s) de ' + e[0] + ' cm');
+  });
+  lineas.push('');
+
+  // Perfilería
+  lineas.push('PERFILERIA');
+  lineas.push('---------------------------------------');
+  let tJamba = 0, tRSup = 0, tRInf = 0, tBat = 0, tTras = 0, tZoc = 0, tCab = 0, tPes = 0, tCar = 0;
+  proyecto.forEach(function(item) {
+    let sub = (item.ancho / 100) * (item.alto / 100) * item.precioBase * item.cantidad;
+    if (conInstalacion) sub += item.cantidad * 15000;
+    totalPesos += sub;
+    lineas.push(item.cantidad + 'x ' + item.calidad + ' - ' + item.ancho + 'x' + item.alto + ' cm - ' + formatMoney(sub));
+
+    tJamba += (item.jamba * 2) * item.cantidad;
+    tRSup += item.rielSup * item.cantidad;
+    tRInf += item.rielInf * item.cantidad;
+    tBat += (item.batiente * 2) * item.cantidad;
+    tTras += (item.traslapo * 2) * item.cantidad;
+    tZoc += (item.zocalo * 2) * item.cantidad;
+    tCab += (item.cabezal * 2) * item.cantidad;
+    tPes += item.pestillos;
+    tCar += item.carros;
+  });
+  lineas.push('');
+  lineas.push('Resumen perfileria:');
+  lineas.push('Jambas: ' + formatNum(tJamba) + ' cm');
+  lineas.push('Riel Sup: ' + formatNum(tRSup) + ' cm');
+  lineas.push('Riel Inf: ' + formatNum(tRInf) + ' cm');
+  lineas.push('Batientes: ' + formatNum(tBat) + ' cm');
+  lineas.push('Traslapos: ' + formatNum(tTras) + ' cm');
+  lineas.push('Zocalos: ' + formatNum(tZoc) + ' cm');
+  lineas.push('Cabezales: ' + formatNum(tCab) + ' cm');
+  lineas.push('Pestillos: ' + tPes + ' un');
+  lineas.push('Carros: ' + tCar + ' un');
+  lineas.push('');
+  lineas.push('TOTAL INVERSION: ' + formatMoney(totalPesos));
+  if (conInstalacion) lineas.push('(Incluye instalacion)');
+
+  navigator.clipboard.writeText(lineas.join('\n')).then(function() {
+    toast('Pedido completo copiado al portapapeles.', 'success');
+  }).catch(function() {
+    toast('No se pudo copiar. Revisa los permisos del navegador.', 'error');
+  });
+}
+
+function exportAll() {
+  copiarTodo();
+}
+
+/* ========== INICIO ========== */
+load();
+
+['ancho', 'alto', 'cantidad'].forEach(function(id) {
+  document.getElementById(id).addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') agregar();
+  });
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('./service-worker.js')
+      .then(function(reg) { console.log('SW registrado:', reg.scope); })
+      .catch(function(err) { console.warn('SW error:', err); });
+  });
+}
+</script>
+</body>
+</html>
